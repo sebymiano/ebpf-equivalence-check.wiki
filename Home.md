@@ -44,5 +44,46 @@ Copy the directory outside of the Docker.
 sudo docker cp df95b82dd9cd:/pix/ebpf-equivalence-check/ebpf-nfs/fw/klee-out-0 .
 ```
 
-## 2. Generate output files with equivalence-check tool
+## 2. Install the equivalence-check tool
+First of all, let's clone the repository and install all the dependencies.
+
+```console
+git clone https://github.com/sebymiano/ebpf-equivalence-check.git --recurse-submodules
+```
+
+Now, go to the `bpf-equivalence-check` folder and install the dependencies.
+
+```console
+cd ebpf-equivalence-check/bpf-equivalence-check
+sudo ./install-deps.sh
+```
+
+Once all the dependencies are installed, we can compile the program with the following command:
+
+```console
+make -C src
+```
+
+The `equivalence_check` tool will be located inside the `src` directory.
+
+## 3. Compile original BPF object file
+Now, we need to compile the original BPF object file, without the `libbpf-stubbed` library used for KLEE.
+
+For this example, we can compile the `firewall` NF.
+
+```console
+cd ebpf-nfs/fw
+make build-original
+```
+
+The `make` command will generate the final BPF object file: `xdp_fw_kern.bpf.o`.
+
+## 4. Run the equivalence-check tool
+Now that we have all the files available, we can generate the output files with our tool.
+
+```console
+sudo ./equivalence_check -b xdp_fw_kern.bpf.o -i klee-out-0
+```
+
+
 
