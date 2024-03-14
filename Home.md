@@ -5,6 +5,70 @@ In this wiki, we provide some information on how to run the set of tools needed 
 To do this, we rely on the [PIX](https://github.com/dslab-epfl/pix) tool, an NSDI '22 [paper](https://dslab.epfl.ch/pubs/pix.pdf).
 In particular, we use PIX to extract the set of packets that trigger all the paths in a BPF program and we give them as input to the `bpf_equivalence_check` program that will test all the paths and create a JSON dump with the resulting packet and return code of the eBPF program.
 
+You have two options to run the tool:
+1. Use the wrapper script `equivalence-checker.py` [here](#wrapper-script-equivalence-checkerpy)
+2. Use the manual approach [here](#manual-approach)
+
+# Wrapper script `equivalence-checker.py`
+
+## 1. Download the `pix-klee` docker image
+To simplify the process we provide a Docker container already built with all the code necessary to run the PIX-KLEE tool.
+You can get the Docker with the following command:
+
+```console
+sudo docker pull sebymiano/pix-klee:latest
+```
+
+**Note:** This Docker image is quite large, if you have problems in downloading the image because of no space left on the `/var/lib/docker` partition, you can change the default Docker partition where the images are saved following [this](https://www.baeldung.com/ops/docker-image-change-installation-directory) guide.
+
+## 2. Compile the `equivalence-check` script.
+Go inside the `bpf-equivalence-check` folder and compile the project.
+
+```console
+cd bpf-equivalence-check/src
+make
+```
+
+## 3. Run the wrapper script
+Go inside the `script` folder and run the wrapper script.
+
+```console
+cd scripts
+sudo python3 equivalence-checker.py -h
+```
+
+The output of this command will be the following:
+```
+usage: equivalence-checker.py [-h] [--docker-image DOCKER_IMAGE] [-b EQUIVALENCE_BIN] [-o OUTPUT_DIR] PROG_A_FOLDER PROG_B_FOLDER
+
+Check equivalence of two BPF programs
+
+positional arguments:
+  PROG_A_FOLDER         path to folder of first BPF program
+  PROG_B_FOLDER         path to folder of second BPF program
+
+optional arguments:
+  -h, --help            show this help message and exit
+  --docker-image DOCKER_IMAGE
+                        name of the docker image to use (default: sebymiano/pix-klee:latest)
+  -b EQUIVALENCE_BIN, --equivalence-bin EQUIVALENCE_BIN
+                        path to equivalence check binary (default: equivalence_check)
+  -o OUTPUT_DIR, --output-dir OUTPUT_DIR
+                        path to output directory (default: output)
+```
+
+You can now specify the folder of the first and second BPF program you want to check the equivalence for. 
+**Note**: The folder should have a structure similar to the one of the other programs, otherwise the tool will not work.
+
+For instance, you can check the equivalence of the `fw` program using the following command and save the results on the `test` folder:
+```console
+sudo python3 equivalence-checker.py ../ebpf-nfs/fw/ ../ebpf-nfs/fw/ -b ../bpf-equivalence-check/src/equivalence_check -o test
+```
+
+This will run the `docker` container, and the `equivalence_check` to get the difference between the generated test cases.
+
+# Manual approach
+
 ## 1. Generate KLEE test files with PIX
 To generate the KLEE test files for a given eBPF program you need to use the PIX tool. 
 Those files will serve as input for the `bpf_equivalence_check` program to generate the outputs for every path of the program.
